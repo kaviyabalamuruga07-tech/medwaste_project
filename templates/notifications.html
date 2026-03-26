@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block page_title %}Notifications{% endblock %}
+{% block content %}
+<div class="card" style="max-width:720px;">
+  <div class="card-header"><span class="card-title">🔔 Notifications</span><span style="font-size:13px;color:var(--text-muted);">{{ notifs|length }} total</span></div>
+  <div style="padding:12px 0;">
+    {% for n in notifs %}
+    <div style="display:flex;gap:14px;align-items:flex-start;padding:14px 24px;border-bottom:1px solid var(--slate-100);{% if not n.is_read %}background:var(--teal-50);{% endif %}">
+      <div style="width:36px;height:36px;border-radius:50%;background:{{ '#dcfce7' if n.type=='success' else '#fee2e2' if n.type=='danger' else '#fef3c7' if n.type=='warning' else '#dbeafe' }};display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">
+        {{ '✓' if n.type=='success' else '🚨' if n.type=='danger' else '⚠' if n.type=='warning' else 'ℹ' }}
+      </div>
+      <div style="flex:1;">
+        <div style="font-weight:600;font-size:14px;color:var(--slate-800);">{{ n.title }}</div>
+        <div style="font-size:13px;color:var(--text-muted);margin-top:2px;">{{ n.message }}</div>
+        <div style="font-size:11px;color:var(--slate-400);margin-top:4px;">{{ n.timestamp[:16] }}</div>
+      </div>
+      {% if not n.is_read %}<span style="width:8px;height:8px;border-radius:50%;background:var(--teal-500);flex-shrink:0;margin-top:4px;"></span>{% endif %}
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:48px;color:var(--text-muted);">
+      <div style="font-size:40px;margin-bottom:12px;">🔔</div>
+      <p>No notifications yet</p>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

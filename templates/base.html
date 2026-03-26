@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}MedWaste Central{% endblock %} — MedWaste Central</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏥</text></svg>">
+  {% block head %}{% endblock %}
+</head>
+<body>
+<div class="layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-mark">⚕️</div>
+      <h1>MedWaste Central</h1>
+      <p>Waste Management System</p>
+    </div>
+
+    <nav class="sidebar-nav">
+      {% if session.get('role') == 'hospital' %}
+        <div class="nav-section-label">Hospital</div>
+        <a href="{{ url_for('hospital_dashboard') }}" class="nav-item {% if request.endpoint=='hospital_dashboard' %}active{% endif %}">
+          <span class="icon">📊</span> Dashboard
+        </a>
+        <a href="{{ url_for('camera_page') }}" class="nav-item {% if request.endpoint=='camera_page' %}active{% endif %}">
+          <span class="icon">🎥</span> CNN Detection
+        </a>
+        <a href="{{ url_for('add_waste') }}" class="nav-item {% if request.endpoint=='add_waste' %}active{% endif %}">
+          <span class="icon">➕</span> Add Waste
+        </a>
+        <a href="{{ url_for('waste_history') }}" class="nav-item {% if request.endpoint=='waste_history' %}active{% endif %}">
+          <span class="icon">📋</span> Waste History
+        </a>
+        <a href="{{ url_for('hospital_profile') }}" class="nav-item {% if request.endpoint=='hospital_profile' %}active{% endif %}">
+          <span class="icon">🏥</span> Profile
+        </a>
+
+      {% elif session.get('role') == 'admin' %}
+        <div class="nav-section-label">Administration</div>
+        <a href="{{ url_for('admin_dashboard') }}" class="nav-item {% if request.endpoint=='admin_dashboard' %}active{% endif %}">
+          <span class="icon">📊</span> Dashboard
+        </a>
+        <a href="{{ url_for('admin_hospitals') }}" class="nav-item {% if request.endpoint=='admin_hospitals' %}active{% endif %}">
+          <span class="icon">🏥</span> Hospitals
+        </a>
+        <a href="{{ url_for('admin_reports') }}" class="nav-item {% if request.endpoint=='admin_reports' %}active{% endif %}">
+          <span class="icon">📈</span> Reports
+        </a>
+        <a href="{{ url_for('admin_training') }}" class="nav-item {% if request.endpoint=='admin_training' %}active{% endif %}">
+          <span class="icon">🤖</span> CNN Training
+          {% if feedback_cnt is defined and feedback_cnt > 0 %}
+          <span class="nav-badge">{{ feedback_cnt }}</span>
+          {% endif %}
+        </a>
+        <a href="{{ url_for('export_csv') }}" class="nav-item">
+          <span class="icon">⬇️</span> Export CSV
+        </a>
+
+      {% elif session.get('role') == 'collector' %}
+        <div class="nav-section-label">Collector</div>
+        <a href="{{ url_for('collector_dashboard') }}" class="nav-item {% if request.endpoint=='collector_dashboard' %}active{% endif %}">
+          <span class="icon">📊</span> My Pickups
+        </a>
+      {% endif %}
+
+      <div class="nav-section-label" style="margin-top:12px;">Account</div>
+      <a href="{{ url_for('notifications') }}" class="nav-item {% if request.endpoint=='notifications' %}active{% endif %}">
+        <span class="icon">🔔</span> Notifications
+        {% set uc = unread_count() %}
+        {% if uc > 0 %}
+        <span class="nav-badge">{{ uc }}</span>
+        {% endif %}
+      </a>
+      <a href="{{ url_for('logout') }}" class="nav-item">
+        <span class="icon">🚪</span> Logout
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="user-pill">
+        <span class="avatar">{{ session.get('avatar','👤') }}</span>
+        <div class="uinfo">
+          <div class="uname">{{ session.get('user_name','User') }}</div>
+          <div class="urole">{{ session.get('role','') }}</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main-content">
+    <header class="topbar">
+      <div class="flex gap-12" style="align-items:center;">
+        <button onclick="document.getElementById('sidebar').classList.toggle('open')" style="display:none;background:none;border:none;font-size:22px;cursor:pointer;" id="menu-btn">☰</button>
+        <span class="topbar-title">{% block page_title %}Dashboard{% endblock %}</span>
+        <span class="live-badge"><span class="live-dot"></span>Live</span>
+      </div>
+      <div class="topbar-right">
+        <a href="{{ url_for('notifications') }}" style="text-decoration:none;">
+          <button class="btn-notif">
+            🔔
+            {% set uc = unread_count() %}
+            {% if uc > 0 %}<span class="notif-dot"></span>{% endif %}
+          </button>
+        </a>
+      </div>
+    </header>
+
+    <main class="page-body">
+      {% with msgs = get_flashed_messages(with_categories=true) %}
+        {% for cat, msg in msgs %}
+          <div class="alert alert-{{ 'success' if cat=='success' else 'danger' if cat=='danger' else 'warning' if cat=='warning' else 'info' }}">
+            {{ '✓' if cat=='success' else '⚠' if cat=='warning' else 'ℹ' if cat=='info' else '✗' }} {{ msg }}
+          </div>
+        {% endfor %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+<script>
+// Real-time stats updater
+let rtInterval;
+function startRealtimeUpdates() {
+  rtInterval = setInterval(() => {
+    fetch('/api/realtime_stats')
+      .then(r => r.json())
+      .then(data => {
+        // Update notification badge
+        if (data.unread !== undefined) {
+          document.querySelectorAll('.notif-dot').forEach(el => {
+            el.style.display = data.unread > 0 ? 'block' : 'none';
+          });
+        }
+        // Dispatch event for page-specific handlers
+        document.dispatchEvent(new CustomEvent('rtUpdate', { detail: data }));
+      }).catch(() => {});
+  }, 8000);
+}
+startRealtimeUpdates();
+
+// Mobile menu
+if (window.innerWidth < 768) {
+  document.getElementById('menu-btn').style.display = 'block';
+}
+</script>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>

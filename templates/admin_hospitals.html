@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}All Hospitals{% endblock %}
+{% block page_title %}Registered Hospitals{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">🏥 All Hospitals ({{ hospitals|length }})</span>
+  </div>
+  <div style="padding:8px 0;">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Hospital</th><th>Location</th><th>Contact</th><th>Beds</th><th>License</th><th>Email</th><th>Registered</th></tr>
+        </thead>
+        <tbody>
+          {% for h in hospitals %}
+          <tr>
+            <td style="font-weight:600;">{{ h.name }}</td>
+            <td style="font-size:13px;">{{ h.location }}</td>
+            <td style="font-size:13px;color:var(--text-muted);">{{ h.contact or '—' }}</td>
+            <td style="font-weight:600;color:var(--teal-600);">{{ h.bed_count or '—' }}</td>
+            <td style="font-size:12px;font-family:monospace;color:var(--text-muted);">{{ h.license_no or '—' }}</td>
+            <td style="font-size:13px;color:var(--text-muted);">{{ h.email or '—' }}</td>
+            <td style="font-size:12px;color:var(--text-muted);">{{ h.registered[:10] }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

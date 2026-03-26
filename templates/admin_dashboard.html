@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block page_title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<!-- Stats Row -->
+<div class="stats-grid">
+  <div class="stat-card teal">
+    <span class="stat-icon">🏥</span>
+    <div class="stat-label">Hospitals</div>
+    <div class="stat-value">{{ hospitals|length }}</div>
+    <div class="stat-sub">Registered facilities</div>
+  </div>
+  <div class="stat-card amber">
+    <span class="stat-icon">🗂</span>
+    <div class="stat-label">Total Entries</div>
+    <div class="stat-value" id="rt-total">{{ total_waste }}</div>
+    <div class="stat-sub">All waste records</div>
+  </div>
+  <div class="stat-card red">
+    <span class="stat-icon">⏳</span>
+    <div class="stat-label">Pending</div>
+    <div class="stat-value" id="rt-pending">{{ pending_waste }}</div>
+    <div class="stat-sub">Awaiting collection</div>
+  </div>
+  <div class="stat-card blue">
+    <span class="stat-icon">✅</span>
+    <div class="stat-label">Disposed</div>
+    <div class="stat-value">{{ disposed }}</div>
+    <div class="stat-sub">Safely disposed</div>
+  </div>
+  <div class="stat-card teal">
+    <span class="stat-icon">⚖</span>
+    <div class="stat-label">Total Qty</div>
+    <div class="stat-value">{{ total_qty | int }}</div>
+    <div class="stat-sub">Units tracked</div>
+  </div>
+  <div class="stat-card amber">
+    <span class="stat-icon">🤖</span>
+    <div class="stat-label">CNN Detected</div>
+    <div class="stat-value">{{ cnn_cnt }}</div>
+    <div class="stat-sub">Via camera AI</div>
+  </div>
+</div>
+
+<!-- Tabs -->
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('waste')">🗂 Waste Entries</button>
+  <button class="tab-btn" onclick="switchTab('pickups')">🚛 Pickups</button>
+  <button class="tab-btn" onclick="switchTab('hospitals')">🏥 Hospitals</button>
+  <button class="tab-btn" onclick="switchTab('collectors')">👷 Collectors</button>
+  <button class="tab-btn" onclick="switchTab('logs')">📜 Activity Log</button>
+</div>
+
+<!-- Waste Tab -->
+<div class="tab-panel active" id="tab-waste">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">All Waste Entries</span>
+      <a href="{{ url_for('export_csv') }}" class="btn btn-secondary btn-sm">⬇ Export CSV</a>
+    </div>
+    <div style="padding:8px 0;">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Hospital</th><th>Type</th><th>Qty</th><th>Detected By</th><th>CNN Label</th><th>Status</th><th>Date</th><th>Update</th></tr>
+          </thead>
+          <tbody>
+            {% for w in all_waste %}
+            <tr>
+              <td style="font-weight:600;color:var(--teal-600);">#{{ w.id }}</td>
+              <td style="font-size:13px;font-weight:500;">{{ w.hname }}</td>
+              <td><span class="badge badge-{{ 'red' if w.waste_type=='Red' else 'yellow' if w.waste_type=='Yellow' else 'blue' }}">{{ w.waste_type }}</span></td>
+              <td>{{ w.quantity | int }}</td>
+              <td>{% if 'CNN' in (w.detected_by or '') %}<span class="badge badge-teal">🤖 CNN</span>{% else %}<span style="font-size:12px;color:var(--text-muted);">Manual</span>{% endif %}</td>
+              <td style="font-size:12px;color:var(--text-muted);">{{ w.cnn_label or '—' }}{% if w.cnn_conf %} <span style="color:var(--teal-500);">({{ (w.cnn_conf*100)|int }}%)</span>{% endif %}</td>
+              <td><span class="badge status-{{ w.status }}">{{ w.status }}</span></td>
+              <td style="font-size:12px;color:var(--text-muted);">{{ w.date[:16] }}</td>
+              <td>
+                <form method="POST" action="{{ url_for('update_waste_status', wid=w.id) }}" style="display:flex;gap:4px;">
+                  <select name="status" class="form-control" style="padding:4px 6px;font-size:12px;width:auto;">
+                    {% for s in ['Pending','Collected','Processing','Disposed'] %}
+                    <option value="{{ s }}" {{ 'selected' if s==w.status }}>{{ s }}</option>
+                    {% endfor %}
+                  </select>
+                  <button type="submit" class="btn btn-primary btn-sm">✓</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Pickups Tab -->
+<div class="tab-panel" id="tab-pickups">
+  <div class="card">
+    <div class="card-header"><span class="card-title">All Pickup Requests</span></div>
+    <div style="padding:8px 0;">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Hospital</th><th>Location</th><th>Priority</th><th>Collector</th><th>Status</th><th>Date</th><th>Assign</th><th>Update</th></tr>
+          </thead>
+          <tbody>
+            {% for p in all_pickups %}
+            <tr>
+              <td style="font-weight:600;color:var(--teal-600);">#{{ p.id }}</td>
+              <td style="font-size:13px;font-weight:500;">{{ p.hname }}</td>
+              <td style="font-size:12px;color:var(--text-muted);">{{ p.location }}</td>
+              <td><span class="badge status-{{ p.priority }}">{{ p.priority }}</span></td>
+              <td style="font-size:13px;">{{ p.collector_name or '—' }}</td>
+              <td><span class="badge status-{{ p.status }}">{{ p.status }}</span></td>
+              <td style="font-size:12px;color:var(--text-muted);">{{ p.requested_date[:10] }}</td>
+              <td>
+                <form method="POST" action="{{ url_for('assign_collector', pid=p.id) }}" style="display:flex;gap:4px;">
+                  <select name="collector_id" class="form-control" style="padding:4px 6px;font-size:12px;width:auto;">
+                    {% for c in collectors %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+                  </select>
+                  <button type="submit" class="btn btn-primary btn-sm">Assign</button>
+                </form>
+              </td>
+              <td>
+                <form method="POST" action="{{ url_for('update_pickup_status', pid=p.id) }}" style="display:flex;gap:4px;">
+                  <select name="status" class="form-control" style="padding:4px 6px;font-size:12px;width:auto;">
+                    {% for s in ['Requested','Assigned','En Route','Collected','Processing','Disposed'] %}
+                    <option value="{{ s }}" {{ 'selected' if s==p.status }}>{{ s }}</option>
+                    {% endfor %}
+                  </select>
+                  <button type="submit" class="btn btn-primary btn-sm">✓</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Hospitals Tab -->
+<div class="tab-panel" id="tab-hospitals">
+  <div class="card">
+    <div class="card-header"><span class="card-title">Registered Hospitals</span></div>
+    <div style="padding:8px 0;">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Hospital</th><th>Location</th><th>Contact</th><th>Beds</th><th>License</th><th>Red</th><th>Yellow</th><th>Blue</th><th>Total Qty</th></tr>
+          </thead>
+          <tbody>
+            {% for h in analytics %}
+            <tr>
+              <td style="font-weight:600;">{{ h.name }}</td>
+              <td style="font-size:12px;color:var(--text-muted);">—</td>
+              <td>—</td>
+              <td>—</td>
+              <td>—</td>
+              <td><span class="badge badge-red">{{ h.red_qty | int }}</span></td>
+              <td><span class="badge badge-yellow">{{ h.yellow_qty | int }}</span></td>
+              <td><span class="badge badge-blue">{{ h.blue_qty | int }}</span></td>
+              <td style="font-weight:700;color:var(--teal-600);">{{ h.total_qty | int }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Collectors Tab -->
+<div class="tab-panel" id="tab-collectors">
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><span class="card-title">Add Collector</span></div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('add_collector') }}">
+          <div class="form-group">
+            <label class="form-label">Name</label>
+            <input type="text" name="collector_name" class="form-control" placeholder="Collector name" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Password</label>
+            <input type="password" name="collector_password" class="form-control" placeholder="Password" required>
+          </div>
+          <button type="submit" class="btn btn-primary">Add Collector</button>
+        </form>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Existing Collectors</span></div>
+      <div class="card-body">
+        {% for c in collectors %}
+        <div style="display:flex;align-items:center;gap:10px;padding:10px;background:var(--slate-50);border-radius:8px;margin-bottom:6px;">
+          <span style="font-size:20px;">🚛</span>
+          <span style="font-weight:600;font-size:14px;">{{ c.name }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Logs Tab -->
+<div class="tab-panel" id="tab-logs">
+  <div class="card">
+    <div class="card-header"><span class="card-title">Activity Log</span></div>
+    <div style="padding:8px 0;">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>User</th><th>Action</th><th>Target</th><th>Time</th></tr></thead>
+          <tbody>
+            {% for l in logs %}
+            <tr>
+              <td style="font-weight:500;">{{ l.user_name or '—' }}</td>
+              <td style="font-size:13px;">{{ l.action }}</td>
+              <td style="font-size:12px;color:var(--text-muted);">{{ l.target or '—' }}</td>
+              <td style="font-size:12px;color:var(--text-muted);">{{ l.timestamp[:16] }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function switchTab(name) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+document.addEventListener('rtUpdate', e => {
+  const d = e.detail;
+  if (d.total !== undefined) document.getElementById('rt-total').textContent = d.total;
+  if (d.pending !== undefined) document.getElementById('rt-pending').textContent = d.pending;
+});
+</script>
+{% endblock %}

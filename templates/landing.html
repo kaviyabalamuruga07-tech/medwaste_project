@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MedWaste Central — Professional Medical Waste Management</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<section class="landing-hero">
+  <div class="landing-content">
+    <div class="landing-badge">⚕️ Professional Medical Waste Management</div>
+
+    <h1 class="landing-title">
+      Smart Waste Management<br>
+      <span>Powered by CNN AI</span>
+    </h1>
+
+    <p class="landing-sub">
+      Real-time medical waste detection, tracking and compliance reporting
+      for hospitals across India. Powered by deep learning.
+    </p>
+
+    <div class="landing-ctas">
+      <a href="{{ url_for('login') }}" class="btn-hero-primary">
+        🔐 Sign In
+      </a>
+      <a href="{{ url_for('register') }}" class="btn-hero-secondary">
+        🏥 Register Hospital
+      </a>
+    </div>
+
+    <div class="landing-stats">
+      <div class="landing-stat">
+        <div class="num">{{ stats.hospitals }}</div>
+        <div class="lbl">Hospitals</div>
+      </div>
+      <div class="landing-stat">
+        <div class="num">{{ stats.waste_entries }}</div>
+        <div class="lbl">Waste Entries</div>
+      </div>
+      <div class="landing-stat">
+        <div class="num">{{ stats.disposed }}</div>
+        <div class="lbl">Safely Disposed</div>
+      </div>
+      <div class="landing-stat">
+        <div class="num">{{ stats.cnn_detections }}</div>
+        <div class="lbl">CNN Detections</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Features -->
+<section style="padding:72px 40px;background:#fff;text-align:center;">
+  <p style="font-size:13px;text-transform:uppercase;letter-spacing:1.5px;color:var(--teal-600);font-weight:700;margin-bottom:8px;">Why MedWaste Central</p>
+  <h2 style="font-family:var(--font-head);font-size:32px;font-weight:700;color:var(--slate-800);margin-bottom:48px;">Built for Real Healthcare Workflows</h2>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:28px;max-width:960px;margin:0 auto;">
+    {% for icon, title, desc in [
+      ('🤖','CNN Waste Detection','Identify Red, Yellow, Blue waste in real-time using webcam and deep learning'),
+      ('📊','Live Dashboard','Monitor bin fill levels, waste volumes, and pickup status in real-time'),
+      ('🚛','Collector Dispatch','Assign and track waste collectors with priority-based routing'),
+      ('📋','Compliance Reports','Generate detailed reports for regulatory compliance and audits'),
+      ('🔔','Smart Alerts','Automatic alerts when bins reach warning or full capacity'),
+      ('🏥','Multi-Hospital','Manage waste operations across all your hospital facilities'),
+    ] %}
+    <div style="padding:28px 24px;border-radius:16px;background:var(--slate-50);border:1px solid var(--border);text-align:left;">
+      <div style="font-size:32px;margin-bottom:12px;">{{ icon }}</div>
+      <h3 style="font-family:var(--font-head);font-size:16px;font-weight:700;color:var(--slate-800);margin-bottom:6px;">{{ title }}</h3>
+      <p style="font-size:14px;color:var(--text-muted);line-height:1.6;">{{ desc }}</p>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- CTA -->
+<section style="padding:64px 40px;background:linear-gradient(135deg,var(--teal-800),var(--emerald-600));text-align:center;">
+  <h2 style="font-family:var(--font-head);font-size:30px;font-weight:700;color:#fff;margin-bottom:12px;">Ready to modernize waste management?</h2>
+  <p style="color:rgba(255,255,255,.8);margin-bottom:28px;font-size:16px;">Register your hospital today and start detecting waste with AI.</p>
+  <a href="{{ url_for('register') }}" class="btn-hero-primary">Register Your Hospital →</a>
+</section>
+
+<footer style="background:var(--slate-800);color:rgba(255,255,255,.5);padding:24px 40px;text-align:center;font-size:13px;">
+  © 2024 MedWaste Central — Professional Medical Waste Management System
+</footer>
+</body>
+</html>

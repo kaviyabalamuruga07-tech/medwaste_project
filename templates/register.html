@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register Hospital — MedWaste Central</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<div class="auth-page">
+
+  <!-- Left BG Panel -->
+  <div class="auth-bg" id="reg-bg" style="background-image:url('https://images.unsplash.com/photo-1516549655169-df83a0774514?w=1600&q=80');">
+    <div class="auth-bg-content">
+      <div style="font-size:48px;margin-bottom:12px;">🏥</div>
+      <h2 id="bg-hosp-name">Register Your Hospital</h2>
+      <p>Join India's most advanced medical waste management network. Get real-time CNN waste detection and compliance reporting.</p>
+      <div id="bg-hosp-info" style="margin-top:20px;display:none;background:rgba(255,255,255,.15);padding:14px 16px;border-radius:12px;border:1px solid rgba(255,255,255,.25);">
+        <p style="font-size:12px;color:rgba(255,255,255,.7);font-weight:600;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;">Recognized Hospital</p>
+        <p style="font-size:16px;color:#fff;font-weight:700;" id="bg-hosp-name2">—</p>
+        <p style="font-size:13px;color:rgba(255,255,255,.75);" id="bg-hosp-status">Verifying...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Form Panel -->
+  <div class="auth-form-panel" style="width:540px;">
+    <div class="auth-logo">
+      <div class="auth-logo-mark">⚕️</div>
+      <div class="auth-logo-text">
+        <h1>MedWaste Central</h1>
+        <p>Hospital Registration</p>
+      </div>
+    </div>
+
+    <div class="auth-form">
+      <h2>Register Hospital</h2>
+      <p class="sub">Create your hospital account to start managing medical waste</p>
+
+      {% with msgs = get_flashed_messages(with_categories=true) %}
+        {% for cat, msg in msgs %}
+          <div class="alert alert-{{ 'success' if cat=='success' else 'danger' if cat=='danger' else 'warning' if cat=='warning' else 'info' }}">{{ msg }}</div>
+        {% endfor %}
+      {% endwith %}
+
+      <form method="POST" action="{{ url_for('register') }}" id="reg-form">
+
+        <div class="form-group">
+          <label class="form-label">Hospital Name <span style="color:var(--red-500)">*</span></label>
+          <input type="text" name="name" id="hosp-name" class="form-control" placeholder="e.g. Apollo Hospitals"
+                 required autocomplete="off" oninput="onNameInput(this.value)">
+          <div id="name-status" class="name-status" style="display:none;"></div>
+
+          <!-- Real-time background preview -->
+          <div id="bg-preview" class="bg-preview-strip" style="display:none;"></div>
+
+          <!-- Autocomplete suggestions -->
+          <div id="suggestions" style="margin-top:4px;border:1px solid var(--border);border-radius:10px;overflow:hidden;display:none;background:#fff;box-shadow:var(--shadow-md);position:absolute;z-index:200;width:calc(100% - 80px);"></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Password <span style="color:var(--red-500)">*</span></label>
+            <input type="password" name="password" class="form-control" placeholder="Create password" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email</label>
+            <input type="email" name="email" class="form-control" placeholder="hospital@example.com">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Location / City <span style="color:var(--red-500)">*</span></label>
+          <input type="text" name="location" id="hosp-loc" class="form-control" placeholder="e.g. Mumbai, Maharashtra" required>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Contact Number</label>
+            <input type="text" name="contact" id="hosp-contact" class="form-control" placeholder="022-XXXXXXXX">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Bed Count</label>
+            <input type="number" name="bed_count" id="hosp-beds" class="form-control" placeholder="e.g. 500" min="1">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">License Number</label>
+          <input type="text" name="license_no" id="hosp-lic" class="form-control" placeholder="e.g. MH-MED-2024-XXX">
+        </div>
+
+        <!-- Real-time registration progress -->
+        <div id="reg-progress" style="display:none;margin-bottom:16px;padding:14px 16px;background:var(--teal-50);border:1px solid var(--teal-200);border-radius:12px;">
+          <p style="font-size:13px;font-weight:700;color:var(--teal-700);margin-bottom:8px;">Registration Status</p>
+          <div style="display:flex;flex-direction:column;gap:6px;" id="reg-checks">
+            <div class="reg-check" id="rc-name">⬜ Hospital name</div>
+            <div class="reg-check" id="rc-loc">⬜ Location</div>
+            <div class="reg-check" id="rc-pwd">⬜ Password</div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-full" style="justify-content:center;padding:12px;" id="submit-btn" disabled>
+          Register Hospital
+        </button>
+
+        <p style="text-align:center;margin-top:16px;font-size:14px;color:var(--text-muted);">
+          Already registered? <a href="{{ url_for('login') }}" style="color:var(--teal-600);font-weight:600;">Sign in</a>
+        </p>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+const KNOWN_HOSPITALS = {{ hospital_names | tojson }};
+const KNOWN_DATA = {
+  "AIIMS New Delhi": { loc: "New Delhi", contact: "011-26588500", beds: 2478, lic: "DL-MED-1956-001" },
+  "Tata Memorial Hospital": { loc: "Mumbai, Maharashtra", contact: "022-24177000", beds: 629, lic: "MH-MED-1941-002" },
+  "Apollo Hospitals": { loc: "Chennai, Tamil Nadu", contact: "044-28296000", beds: 710, lic: "TN-MED-1983-005" },
+  "Fortis Hospital": { loc: "Gurgaon, Haryana", contact: "0124-4521111", beds: 260, lic: "HR-MED-2001-004" },
+  "Manipal Hospital": { loc: "Bengaluru, Karnataka", contact: "080-25024444", beds: 600, lic: "KA-MED-1991-016" },
+  "Medanta The Medicity": { loc: "Gurgaon, Haryana", contact: "0124-4141414", beds: 1250, lic: "HR-MED-2009-012" },
+  "Max Super Specialty": { loc: "New Delhi", contact: "011-26515050", beds: 500, lic: "DL-MED-2000-011" },
+  "Narayana Health": { loc: "Bengaluru, Karnataka", contact: "080-71222222", beds: 3000, lic: "KA-MED-2000-010" },
+  "Global Hospital": { loc: "Hyderabad, Telangana", contact: "040-30214444", beds: 1000, lic: "TS-MED-2000-020" },
+};
+
+let nameTimer;
+let nameValid = false;
+
+function onNameInput(val) {
+  clearTimeout(nameTimer);
+  const status = document.getElementById('name-status');
+  const sugg = document.getElementById('suggestions');
+  const preview = document.getElementById('bg-preview');
+  const regProg = document.getElementById('reg-progress');
+
+  // Show autocomplete
+  if (val.length >= 2) {
+    const matches = KNOWN_HOSPITALS.filter(h => h.toLowerCase().includes(val.toLowerCase())).slice(0, 5);
+    if (matches.length > 0) {
+      sugg.innerHTML = matches.map(h => `
+        <div onclick="selectHospital('${h.replace(/'/g, "\\'")}');sugg.style.display='none';"
+             style="padding:10px 14px;font-size:13px;cursor:pointer;border-bottom:1px solid var(--border);transition:background .15s;"
+             onmouseover="this.style.background='var(--teal-50)'" onmouseout="this.style.background='#fff'">
+          🏥 ${h}
+        </div>`).join('');
+      sugg.style.display = 'block';
+    } else {
+      sugg.style.display = 'none';
+    }
+  } else {
+    sugg.style.display = 'none';
+  }
+
+  // Validate name after typing stops
+  if (val.length < 3) {
+    status.style.display = 'none';
+    preview.style.display = 'none';
+    regProg.style.display = 'none';
+    nameValid = false;
+    updateSubmitBtn();
+    return;
+  }
+
+  status.style.display = 'flex';
+  status.className = 'name-status checking';
+  status.innerHTML = '<span>⏳</span> Checking availability...';
+
+  nameTimer = setTimeout(() => {
+    fetch(`/api/check_name?name=${encodeURIComponent(val)}`)
+      .then(r => r.json())
+      .then(data => {
+        if (data.taken) {
+          status.className = 'name-status taken';
+          status.innerHTML = '<span>✗</span> This hospital is already registered';
+          nameValid = false;
+          preview.style.display = 'none';
+        } else {
+          status.className = 'name-status ok';
+          status.innerHTML = '<span>✓</span> Name is available';
+          nameValid = true;
+
+          // Show BG preview
+          preview.style.backgroundImage = `url('${data.bg_image}')`;
+          preview.style.display = 'block';
+
+          // Update left BG panel
+          document.getElementById('reg-bg').style.backgroundImage = `url('${data.bg_image}')`;
+          const isKnown = KNOWN_HOSPITALS.includes(val);
+          document.getElementById('bg-hosp-info').style.display = isKnown ? 'block' : 'none';
+          document.getElementById('bg-hosp-name').textContent = isKnown ? val : 'Register Your Hospital';
+          document.getElementById('bg-hosp-name2').textContent = val;
+          document.getElementById('bg-hosp-status').textContent = isKnown ? '✓ Recognized hospital — details pre-filled' : 'New hospital registration';
+        }
+        // Show progress
+        regProg.style.display = 'block';
+        updateProgress();
+        updateSubmitBtn();
+      }).catch(() => {});
+  }, 500);
+}
+
+function selectHospital(name) {
+  document.getElementById('hosp-name').value = name;
+  document.getElementById('suggestions').style.display = 'none';
+  onNameInput(name);
+
+  // Auto-fill known data
+  if (KNOWN_DATA[name]) {
+    const d = KNOWN_DATA[name];
+    if (d.loc)     document.getElementById('hosp-loc').value = d.loc;
+    if (d.contact) document.getElementById('hosp-contact').value = d.contact;
+    if (d.beds)    document.getElementById('hosp-beds').value = d.beds;
+    if (d.lic)     document.getElementById('hosp-lic').value = d.lic;
+    updateProgress();
+  }
+}
+
+function updateProgress() {
+  const name = document.getElementById('hosp-name').value.trim();
+  const loc  = document.getElementById('hosp-loc').value.trim();
+  const pwd  = document.querySelector('input[name="password"]').value;
+
+  document.getElementById('rc-name').innerHTML = name ? '✅ Hospital name set' : '⬜ Hospital name required';
+  document.getElementById('rc-loc').innerHTML  = loc  ? '✅ Location set'       : '⬜ Location required';
+  document.getElementById('rc-pwd').innerHTML  = pwd  ? '✅ Password set'       : '⬜ Password required';
+  document.getElementById('reg-progress').style.display = 'block';
+}
+
+function updateSubmitBtn() {
+  const name = document.getElementById('hosp-name').value.trim();
+  const loc  = document.getElementById('hosp-loc').value.trim();
+  const pwd  = document.querySelector('input[name="password"]').value;
+  document.getElementById('submit-btn').disabled = !(name && loc && pwd && nameValid);
+}
+
+// Live form tracking
+document.querySelectorAll('.form-control').forEach(el => {
+  el.addEventListener('input', () => { updateProgress(); updateSubmitBtn(); });
+});
+
+// Close suggestions on outside click
+document.addEventListener('click', e => {
+  if (!e.target.closest('#hosp-name') && !e.target.closest('#suggestions')) {
+    document.getElementById('suggestions').style.display = 'none';
+  }
+});
+</script>
+</body>
+</html>

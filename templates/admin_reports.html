@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block page_title %}Analytics & Reports{% endblock %}
+{% block content %}
+
+<!-- Summary Cards -->
+<div class="stats-grid" style="margin-bottom:28px;">
+  <div class="stat-card teal">
+    <span class="stat-icon">📅</span>
+    <div class="stat-label">Months Tracked</div>
+    <div class="stat-value">{{ monthly|length }}</div>
+    <div class="stat-sub">Historical data</div>
+  </div>
+  {% for bt in by_type %}
+  <div class="stat-card {{ 'red' if bt.waste_type=='Red' else 'amber' if bt.waste_type=='Yellow' else 'blue' }}">
+    <span class="stat-icon">{{ '🔴' if bt.waste_type=='Red' else '🟡' if bt.waste_type=='Yellow' else '🔵' }}</span>
+    <div class="stat-label">{{ bt.waste_type }} Bin Total</div>
+    <div class="stat-value">{{ bt.qty | int }}</div>
+    <div class="stat-sub">{{ bt.cnt }} entries</div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="grid-2" style="gap:24px;margin-bottom:24px;">
+  <!-- Monthly Table -->
+  <div class="card">
+    <div class="card-header"><span class="card-title">📅 Monthly Summary</span></div>
+    <div style="padding:8px 0;">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Month</th><th>Entries</th><th>Total Qty</th></tr></thead>
+          <tbody>
+            {% for m in monthly %}
+            <tr>
+              <td style="font-weight:600;">{{ m.month }}</td>
+              <td>{{ m.cnt }}</td>
+              <td style="font-weight:700;color:var(--teal-600);">{{ m.qty | int }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="3" style="text-align:center;color:var(--text-muted);padding:20px;">No data</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- By Status -->
+  <div class="card">
+    <div class="card-header"><span class="card-title">📊 By Status</span></div>
+    <div class="card-body">
+      {% for bs in by_status %}
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:10px;margin-bottom:6px;background:var(--slate-50);border:1px solid var(--border);">
+        <span class="badge status-{{ bs.status }}">{{ bs.status }}</span>
+        <span style="font-family:var(--font-head);font-size:20px;font-weight:700;color:var(--slate-800);">{{ bs.cnt }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Top Hospitals -->
+<div class="card">
+  <div class="card-header"><span class="card-title">🏆 Top Hospitals by Waste Volume</span></div>
+  <div style="padding:8px 0;">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Rank</th><th>Hospital</th><th>Entries</th><th>Total Quantity</th><th>Volume Bar</th></tr></thead>
+        <tbody>
+          {% set max_qty = top_hospitals[0].qty if top_hospitals else 1 %}
+          {% for h in top_hospitals %}
+          <tr>
+            <td style="font-weight:700;color:var(--teal-600);">#{{ loop.index }}</td>
+            <td style="font-weight:600;">{{ h.name }}</td>
+            <td>{{ h.cnt or 0 }}</td>
+            <td style="font-weight:700;">{{ (h.qty or 0) | int }}</td>
+            <td style="width:200px;">
+              <div style="height:8px;background:var(--slate-100);border-radius:4px;overflow:hidden;">
+                <div style="width:{{ ((h.qty or 0) / (max_qty or 1) * 100) | int }}%;height:100%;background:linear-gradient(90deg,var(--teal-500),var(--emerald-400));border-radius:4px;"></div>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

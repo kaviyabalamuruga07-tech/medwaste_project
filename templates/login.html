@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In — MedWaste Central</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<div class="auth-page">
+
+  <!-- Left: Background Image Panel -->
+  <div class="auth-bg" id="auth-bg" style="background-image: url('{{ bg_image }}');">
+    <div class="auth-bg-content">
+      <div style="font-size:48px;margin-bottom:12px;">⚕️</div>
+      <h2>MedWaste Central</h2>
+      <p>Professional medical waste management with real-time CNN detection for India's healthcare network.</p>
+      <div style="margin-top:24px;display:flex;gap:16px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.15);padding:8px 14px;border-radius:10px;font-size:13px;color:#fff;">🤖 CNN Waste Detection</div>
+        <div style="display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.15);padding:8px 14px;border-radius:10px;font-size:13px;color:#fff;">📊 Live Dashboard</div>
+        <div style="display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.15);padding:8px 14px;border-radius:10px;font-size:13px;color:#fff;">🚛 Pickup Tracking</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Form -->
+  <div class="auth-form-panel">
+    <div class="auth-logo">
+      <div class="auth-logo-mark">⚕️</div>
+      <div class="auth-logo-text">
+        <h1>MedWaste Central</h1>
+        <p>Waste Management System v3.0</p>
+      </div>
+    </div>
+
+    <div class="auth-form">
+      <h2>Welcome back</h2>
+      <p class="sub">Sign in to your account to continue</p>
+
+      {% with msgs = get_flashed_messages(with_categories=true) %}
+        {% for cat, msg in msgs %}
+          <div class="alert alert-{{ 'success' if cat=='success' else 'danger' if cat=='danger' else 'warning' if cat=='warning' else 'info' }}">
+            {{ msg }}
+          </div>
+        {% endfor %}
+      {% endwith %}
+
+      <form method="POST" action="{{ url_for('login') }}">
+        <div class="form-group">
+          <label class="form-label">Username / Hospital Name</label>
+          <input type="text" name="username" class="form-control" placeholder="Enter your name" required
+                 id="login-name" oninput="updateBgFromName(this.value)">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Role</label>
+          <select name="role" class="form-control" required>
+            <option value="">Select your role</option>
+            <option value="hospital">🏥 Hospital</option>
+            <option value="admin">🛡 Admin</option>
+            <option value="collector">🚛 Collector</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input type="password" name="password" class="form-control" placeholder="Enter password" required>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-full" style="justify-content:center;padding:12px;">
+          Sign In →
+        </button>
+      </form>
+
+      <p style="text-align:center;margin-top:20px;font-size:14px;color:var(--text-muted);">
+        New hospital? <a href="{{ url_for('register') }}" style="color:var(--teal-600);font-weight:600;">Register here</a>
+      </p>
+
+      <!-- Demo credentials -->
+      <div style="margin-top:28px;padding:16px;background:var(--slate-50);border-radius:12px;border:1px solid var(--border);">
+        <p style="font-size:12px;font-weight:700;color:var(--slate-600);text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px;">Demo Credentials</p>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          {% for role, name, pwd in [('admin','Admin','admin123'),('hospital','AIIMS New Delhi','aiimsnewdel'),('hospital','Apollo Hospitals','apollohosp'),('collector','Ravi Kumar','collector123')] %}
+          <div onclick="fillLogin('{{name}}','{{role}}','{{pwd}}')" style="cursor:pointer;display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:8px;background:#fff;border:1px solid var(--border);font-size:13px;transition:background .2s;" onmouseover="this.style.background='var(--teal-50)'" onmouseout="this.style.background='#fff'">
+            <span>{{ '🛡' if role=='admin' else '🏥' if role=='hospital' else '🚛' }}</span>
+            <span style="font-weight:600;flex:1;">{{ name }}</span>
+            <span style="color:var(--text-muted);">{{ role }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let bgTimer;
+
+function updateBgFromName(name) {
+  clearTimeout(bgTimer);
+  if (name.length < 3) return;
+  bgTimer = setTimeout(() => {
+    fetch(`/api/hospital_bg?name=${encodeURIComponent(name)}`)
+      .then(r => r.json())
+      .then(data => {
+        const bg = document.getElementById('auth-bg');
+        bg.style.backgroundImage = `url('${data.image}')`;
+      }).catch(() => {});
+  }, 400);
+}
+
+function fillLogin(name, role, pwd) {
+  document.querySelector('input[name="username"]').value = name;
+  document.querySelector('select[name="role"]').value = role;
+  document.querySelector('input[name="password"]').value = pwd;
+  updateBgFromName(name);
+}
+</script>
+</body>
+</html>

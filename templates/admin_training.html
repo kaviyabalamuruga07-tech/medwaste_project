@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}CNN Model Training{% endblock %}
+{% block page_title %}CNN Model Training{% endblock %}
+{% block content %}
+
+<!-- Model Status -->
+<div style="background:linear-gradient(135deg,var(--slate-800),var(--slate-700));border-radius:16px;padding:24px 28px;margin-bottom:24px;color:#fff;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;">
+  <div>
+    <p style="font-size:12px;text-transform:uppercase;letter-spacing:1px;opacity:.6;margin-bottom:4px;">Active CNN Model</p>
+    <h2 style="font-family:var(--font-head);font-size:22px;font-weight:700;">MobileNetV2 — MedWaste v3</h2>
+    <p style="font-size:13px;opacity:.7;margin-top:4px;">Classes: Red Bin · Yellow Bin · Blue Bin</p>
+  </div>
+  {% if latest_run %}
+  <div style="text-align:right;">
+    <p style="font-size:12px;opacity:.6;margin-bottom:4px;">Current Accuracy</p>
+    <p style="font-family:var(--font-head);font-size:36px;font-weight:700;color:var(--teal-400);">{{ latest_run.accuracy }}%</p>
+    <p style="font-size:12px;opacity:.6;">Last trained: {{ latest_run.timestamp[:10] }}</p>
+  </div>
+  {% endif %}
+</div>
+
+<div class="stats-grid" style="margin-bottom:24px;">
+  <div class="stat-card teal"><span class="stat-icon">📊</span><div class="stat-label">Total Feedback</div><div class="stat-value">{{ total_fb }}</div></div>
+  <div class="stat-card blue"><span class="stat-icon">✓</span><div class="stat-label">Accepted</div><div class="stat-value">{{ accepted }}</div></div>
+  <div class="stat-card amber"><span class="stat-icon">🆕</span><div class="stat-label">Pending Review</div><div class="stat-value">{{ total_fb - accepted }}</div></div>
+  <div class="stat-card red"><span class="stat-icon">🏃</span><div class="stat-label">Training Runs</div><div class="stat-value">{{ runs|length }}</div></div>
+</div>
+
+<div class="grid-2" style="gap:24px;align-items:start;">
+  <!-- Retrain Panel -->
+  <div>
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-header"><span class="card-title">🤖 Retrain CNN Model</span></div>
+      <div class="card-body">
+        <p style="font-size:14px;color:var(--text-muted);margin-bottom:16px;">
+          Use hospital correction feedback to improve the CNN model. Requires at least 5 new correction samples.
+        </p>
+        <div style="padding:14px;background:var(--slate-50);border-radius:10px;border:1px solid var(--border);margin-bottom:16px;">
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+            <span style="font-size:13px;font-weight:600;color:var(--slate-700);">New Samples Available</span>
+            <span style="font-family:var(--font-head);font-size:18px;font-weight:700;color:{{ 'var(--emerald-600)' if (total_fb - accepted) >= 5 else 'var(--red-500)' }};">{{ total_fb - accepted }}</span>
+          </div>
+          <p style="font-size:12px;color:var(--text-muted);">Minimum 5 needed to retrain</p>
+        </div>
+        <form method="POST" action="{{ url_for('admin_retrain') }}">
+          <button type="submit" class="btn btn-primary"
+                  {{ 'disabled' if (total_fb - accepted) < 5 }}
+                  style="{{ 'opacity:.5;cursor:not-allowed;' if (total_fb - accepted) < 5 }}">
+            🚀 Start Retraining
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Training History -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">📈 Training History</span></div>
+      <div style="padding:8px 0;">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Run</th><th>Accuracy</th><th>Samples</th><th>Status</th><th>Date</th></tr></thead>
+            <tbody>
+              {% for r in runs %}
+              <tr>
+                <td style="font-size:12px;color:var(--text-muted);">#{{ r.id }}</td>
+                <td>
+                  <span style="font-family:var(--font-head);font-size:16px;font-weight:700;color:var(--teal-600);">{{ r.accuracy }}%</span>
+                </td>
+                <td>{{ r.samples_used }}</td>
+                <td><span class="badge badge-green">{{ r.status }}</span></td>
+                <td style="font-size:12px;color:var(--text-muted);">{{ r.timestamp[:10] }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Feedback Table -->
+  <div class="card">
+    <div class="card-header"><span class="card-title">📋 Correction Feedback</span></div>
+    <div style="padding:8px 0;">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Hospital</th><th>Original</th><th>Corrected</th><th>Conf.</th><th>Status</th><th>Date</th></tr></thead>
+          <tbody>
+            {% for fb in feedback[:20] %}
+            <tr>
+              <td style="font-size:12px;">{{ fb.hname or '—' }}</td>
+              <td><span class="badge badge-{{ 'red' if fb.original_type=='Red' else 'yellow' if fb.original_type=='Yellow' else 'blue' }}">{{ fb.original_type }}</span></td>
+              <td><span class="badge badge-{{ 'red' if fb.corrected_type=='Red' else 'yellow' if fb.corrected_type=='Yellow' else 'blue' }}">{{ fb.corrected_type }}</span></td>
+              <td style="font-size:12px;">{{ ((fb.confidence or 0)*100)|int }}%</td>
+              <td>
+                {% if fb.accepted %}
+                  <span class="badge badge-green">Used</span>
+                {% else %}
+                  <span class="badge badge-amber">Pending</span>
+                {% endif %}
+              </td>
+              <td style="font-size:12px;color:var(--text-muted);">{{ fb.timestamp[:10] }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

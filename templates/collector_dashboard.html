@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}My Pickups{% endblock %}
+{% block page_title %}Collector Dashboard{% endblock %}
+{% block content %}
+<div class="stats-grid">
+  <div class="stat-card teal"><span class="stat-icon">📦</span><div class="stat-label">Total Assigned</div><div class="stat-value">{{ total }}</div></div>
+  <div class="stat-card amber"><span class="stat-icon">⏳</span><div class="stat-label">In Progress</div><div class="stat-value">{{ pending }}</div></div>
+  <div class="stat-card blue"><span class="stat-icon">✅</span><div class="stat-label">Completed</div><div class="stat-value">{{ done }}</div></div>
+  <div class="stat-card red"><span class="stat-icon">🚨</span><div class="stat-label">Critical</div><div class="stat-value">{{ critical }}</div></div>
+</div>
+<div class="card">
+  <div class="card-header"><span class="card-title">🚛 My Pickup Assignments</span></div>
+  <div style="padding:8px 0;">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Hospital</th><th>Location</th><th>Priority</th><th>Status</th><th>Notes</th><th>Date</th><th>Update</th></tr></thead>
+        <tbody>
+          {% for p in pickups %}
+          <tr>
+            <td style="font-weight:600;color:var(--teal-600);">#{{ p.id }}</td>
+            <td style="font-weight:500;">{{ p.hname }}</td>
+            <td style="font-size:12px;color:var(--text-muted);">{{ p.location }}</td>
+            <td><span class="badge status-{{ p.priority }}">{{ p.priority }}</span></td>
+            <td><span class="badge status-{{ p.status }}">{{ p.status }}</span></td>
+            <td style="font-size:12px;color:var(--text-muted);">{{ p.notes or '—' }}</td>
+            <td style="font-size:12px;color:var(--text-muted);">{{ p.requested_date[:10] }}</td>
+            <td>
+              <form method="POST" action="{{ url_for('collector_update_pickup', pid=p.id) }}" style="display:flex;gap:4px;">
+                <select name="status" class="form-control" style="padding:4px 6px;font-size:12px;width:auto;">
+                  {% for s in ['Assigned','En Route','Collected','Processing','Disposed'] %}
+                  <option value="{{ s }}" {{ 'selected' if s==p.status }}>{{ s }}</option>
+                  {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-primary btn-sm">✓</button>
+              </form>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="8" style="text-align:center;padding:32px;color:var(--text-muted);">No pickups assigned yet</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

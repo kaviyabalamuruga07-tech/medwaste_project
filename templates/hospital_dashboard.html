@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+{% block title %}Hospital Dashboard{% endblock %}
+{% block page_title %}Hospital Dashboard{% endblock %}
+
+{% block content %}
+<!-- Welcome Banner -->
+<div style="background:linear-gradient(135deg,var(--teal-700),var(--emerald-600));border-radius:16px;padding:24px 28px;margin-bottom:24px;color:#fff;display:flex;justify-content:space-between;align-items:center;">
+  <div>
+    <p style="font-size:13px;opacity:.75;margin-bottom:4px;">Welcome back</p>
+    <h2 style="font-family:var(--font-head);font-size:22px;font-weight:700;">{{ hosp.name }}</h2>
+    <p style="font-size:13px;opacity:.8;margin-top:2px;">📍 {{ hosp.location }} &nbsp;·&nbsp; 🛏 {{ hosp.bed_count }} beds &nbsp;·&nbsp; 📋 {{ hosp.license_no }}</p>
+  </div>
+  <div style="display:flex;gap:10px;">
+    <a href="{{ url_for('camera_page') }}" class="btn btn-primary" style="background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(4px);">
+      🎥 CNN Detection
+    </a>
+    <a href="{{ url_for('add_waste') }}" class="btn btn-primary" style="background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.3);">
+      ➕ Add Waste
+    </a>
+  </div>
+</div>
+
+<!-- Stat Cards -->
+<div class="stats-grid">
+  <div class="stat-card teal">
+    <span class="stat-icon">🗂</span>
+    <div class="stat-label">Total Entries</div>
+    <div class="stat-value" id="rt-total">{{ total_waste }}</div>
+    <div class="stat-sub">All waste records</div>
+  </div>
+  <div class="stat-card amber">
+    <span class="stat-icon">⏳</span>
+    <div class="stat-label">Pending</div>
+    <div class="stat-value" id="rt-pending">{{ pending_cnt }}</div>
+    <div class="stat-sub">Awaiting collection</div>
+  </div>
+  <div class="stat-card blue">
+    <span class="stat-icon">✅</span>
+    <div class="stat-label">Disposed</div>
+    <div class="stat-value">{{ disposed_cnt }}</div>
+    <div class="stat-sub">Safely disposed</div>
+  </div>
+  <div class="stat-card red">
+    <span class="stat-icon">🤖</span>
+    <div class="stat-label">CNN Detected</div>
+    <div class="stat-value">{{ cnn_cnt }}</div>
+    <div class="stat-sub">Via camera AI</div>
+  </div>
+</div>
+
+<!-- Bin Fill Levels -->
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+  <h3 style="font-family:var(--font-head);font-size:16px;font-weight:700;color:var(--slate-800);">Live Bin Levels</h3>
+  <span class="live-badge"><span class="live-dot"></span>Auto-refresh 8s</span>
+</div>
+
+<div class="bins-row" id="bins-container">
+  {% for color in ['Red','Yellow','Blue'] %}
+  {% set qty = stats.totals[color] %}
+  {% set pct = [(qty / stats.capacity * 100), 100] | min | int %}
+  {% set alert = stats.alerts.get(color, '') %}
+  <div class="bin-card" id="bin-{{ color }}">
+    <div class="bin-header">
+      <span class="bin-label {{ color }}">{{ color }} Bin</span>
+      <span class="bin-pct" id="pct-{{ color }}">{{ pct }}%</span>
+    </div>
+    <div class="bin-bar">
+      <div class="bin-fill {{ color }}" id="fill-{{ color }}" style="width:{{ pct }}%;"></div>
+    </div>
+    <div class="bin-qty" id="qty-{{ color }}">{{ qty | int }} / {{ stats.capacity }} units</div>
+    {% if alert %}
+    <div class="bin-alert {{ alert }}">
+      {{ '🚨 BIN FULL — Request pickup!' if alert=='full' else '⚠ Approaching capacity' }}
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Pickup Request -->
+<div class="card mb-24" style="margin-bottom:24px;">
+  <div class="card-header" style="padding-bottom:16px;">
+    <span class="card-title">🚛 Request Pickup</span>
+  </div>
+  <div class="card-body" style="padding-top:0;">
+    <form method="POST" action="{{ url_for('request_pickup') }}" style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;">
+      <div style="flex:1;min-width:200px;">
+        <label class="form-label">Priority</label>
+        <select name="priority" class="form-control">
+          <option value="Normal">Normal</option>
+          <option value="High">High</option>
+          <option value="Critical">Critical — Urgent</option>
+        </select>
+      </div>
+      <div style="flex:2;min-width:280px;">
+        <label class="form-label">Notes</label>
+        <input type="text" name="notes" class="form-control" placeholder="Add pickup instructions or special notes...">
+      </div>
+      <div>
+        <button type="submit" class="btn btn-primary">Request Pickup</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Tables: Waste + Pickups -->
+<div class="grid-2">
+  <!-- Recent Waste -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Recent Waste Entries</span>
+      <a href="{{ url_for('waste_history') }}" class="btn btn-secondary btn-sm">View All</a>
+    </div>
+    <div style="padding:12px 0;">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>Qty</th>
+              <th>Detected By</th>
+              <th>Status</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for w in waste_list[:10] %}
+            <tr>
+              <td><span class="badge badge-{{ 'red' if w.waste_type=='Red' else 'yellow' if w.waste_type=='Yellow' else 'blue' }}">{{ w.waste_type }}</span></td>
+              <td>{{ w.quantity | int }}</td>
+              <td>
+                {% if 'CNN' in (w.detected_by or '') %}
+                  <span class="badge badge-teal">🤖 CNN</span>
+                  {% if w.cnn_conf %}<small style="color:var(--text-muted);display:block;font-size:10px;">{{ (w.cnn_conf * 100)|int }}% conf.</small>{% endif %}
+                {% else %}
+                  <span style="font-size:13px;color:var(--text-muted);">Manual</span>
+                {% endif %}
+              </td>
+              <td><span class="badge status-{{ w.status }}">{{ w.status }}</span></td>
+              <td style="color:var(--text-muted);font-size:12px;">{{ w.date[:16] }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px;">No waste entries yet</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pickups -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Pickup Requests</span>
+    </div>
+    <div style="padding:12px 0;">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Priority</th>
+              <th>Collector</th>
+              <th>Status</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in pickups %}
+            <tr>
+              <td style="font-weight:600;color:var(--teal-600);">#{{ p.id }}</td>
+              <td><span class="badge status-{{ p.priority }}">{{ p.priority }}</span></td>
+              <td style="font-size:13px;">{{ p.collector_name or '—' }}</td>
+              <td><span class="badge status-{{ p.status }}">{{ p.status }}</span></td>
+              <td style="color:var(--text-muted);font-size:12px;">{{ p.requested_date[:10] }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px;">No pickups yet</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Real-time bin updates
+document.addEventListener('rtUpdate', e => {
+  const d = e.detail;
+  if (!d.bins) return;
+  const cap = d.bins.capacity;
+  ['Red','Yellow','Blue'].forEach(c => {
+    const qty = d.bins.totals[c] || 0;
+    const pct = Math.min(100, Math.round(qty / cap * 100));
+    const fillEl = document.getElementById(`fill-${c}`);
+    const pctEl  = document.getElementById(`pct-${c}`);
+    const qtyEl  = document.getElementById(`qty-${c}`);
+    if (fillEl) fillEl.style.width = pct + '%';
+    if (pctEl)  pctEl.textContent = pct + '%';
+    if (qtyEl)  qtyEl.textContent = `${Math.round(qty)} / ${cap} units`;
+  });
+  if (d.pending !== undefined) {
+    const el = document.getElementById('rt-pending');
+    if (el) el.textContent = d.pending;
+  }
+});
+</script>
+{% endblock %}
